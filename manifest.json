@@ -1,0 +1,19 @@
+{
+  "name": "Escudo IA BUENA — Defensa Omnicanal",
+  "short_name": "IA BUENA",
+  "description": "Asistente defensivo gratuito para detectar estafas bancarias, cripto, voces clonadas y videos falsos creados con IA maliciosa.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060c18",
+  "theme_color": "#060c18",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
