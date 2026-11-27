@@ -2,1026 +2,815 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <meta name="theme-color" content="#060c18" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="IA BUENA" />
-  <title>Escudo IA BUENA — Defensa Omnicanal</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESCUDO IA BUENA</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icono.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#071120" />
   <style>
     :root {
-      --bg: #060c18;
-      --card: #0c1629;
-      --card-2: #11203b;
-      --border: rgba(56, 189, 248, 0.22);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
+      --bg: #071120;
+      --card: #0e1c33;
+      --card-2: #132542;
+      --border: #203a63;
+      --text: #eef4ff;
+      --muted: #9db2d4;
       --accent: #38bdf8;
-      --accent-glow: rgba(56, 189, 248, 0.35);
-      --green: #22c55e;
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --radius: 16px;
-      --font-base: 16px;
+      --accent-2: #2563eb;
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.16);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #0d2140 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 14px;
+      line-height: 1.45;
     }
 
     body.easy-mode {
-      --font-base: 20px;
-      --bg: #040812;
-      --card: #0d1a30;
-      --muted: #cbd5e1;
-      --border: rgba(255, 255, 255, 0.35);
+      font-size: 19px;
+      line-height: 1.6;
+    }
+    body.easy-mode button, body.easy-mode textarea {
+      font-size: 18px !important;
+      padding: 14px !important;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      background: radial-gradient(circle at top, #0f213d 0%, var(--bg) 55%);
-      color: var(--text);
-      font-size: var(--font-base);
-      line-height: 1.5;
-      min-height: 100vh;
-      padding: 16px 14px 48px;
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
 
-    .container { max-width: 720px; margin: 0 auto; }
-
-    /* Install Banner */
-    .install-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: linear-gradient(90deg, #0e3a5c, #1e3a8a);
-      border: 1px solid var(--accent);
-      border-radius: 14px;
-      padding: 12px 16px;
-      margin-bottom: 14px;
-    }
-    .install-banner.show { display: flex; }
-    .install-btn {
-      background: #38bdf8;
-      color: #04101f;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-weight: 800;
-      font-size: 0.92em;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    /* Easy Mode Bar */
     .top-bar {
       display: flex;
-      align-items: center;
+      flex-wrap: wrap;
       justify-content: space-between;
+      align-items: center;
       gap: 10px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 10px 14px;
-      margin-bottom: 14px;
     }
+
     .easy-toggle {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       cursor: pointer;
-      font-weight: 700;
-      color: #fde047;
+      font-weight: 600;
+      font-size: 14px;
     }
     .easy-toggle input {
-      width: 24px;
-      height: 24px;
-      accent-color: #fde047;
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+    }
+
+    .lang-bar {
+      display: flex;
+      gap: 6px;
+    }
+    .lang-btn {
+      background: var(--card-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
       cursor: pointer;
     }
-
-    /* Pulse bar */
-    .pulse-bar {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      color: var(--accent);
-      background: rgba(6, 12, 24, 0.85);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px 12px;
-      margin-bottom: 16px;
-      overflow-x: auto;
-      white-space: nowrap;
+    .lang-btn.active {
+      background: var(--accent-2);
+      color: #fff;
+      border-color: var(--accent);
     }
-    body.easy-mode .pulse-bar,
-    body.easy-mode .tech-only { display: none !important; }
 
-    /* Hero Shield */
     .hero {
-      text-align: center;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px 18px;
-      margin-bottom: 16px;
+      border-radius: 18px;
+      padding: 20px 16px;
+      text-align: center;
       transition: border-color 0.3s, box-shadow 0.3s;
     }
-    .hero.risk-ALTO { border-color: var(--red); box-shadow: 0 0 28px rgba(239, 68, 68, 0.25); }
-    .hero.risk-MEDIO { border-color: var(--amber); box-shadow: 0 0 28px rgba(245, 158, 11, 0.22); }
-    .hero.risk-BAJO { border-color: var(--green); box-shadow: 0 0 28px rgba(34, 197, 94, 0.22); }
+    .hero.risk-ALTO { border-color: var(--danger); box-shadow: 0 0 24px rgba(239,68,68,0.22); }
+    .hero.risk-MEDIO { border-color: var(--warn); box-shadow: 0 0 24px rgba(245,158,11,0.2); }
+    .hero.risk-BAJO { border-color: var(--ok); box-shadow: 0 0 24px rgba(34,197,94,0.2); }
 
-    .shield-wrap {
-      width: 112px;
-      height: 112px;
-      margin: 0 auto 14px;
-      position: relative;
+    .shield-icon {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-    .shield-ring {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
+      font-size: 34px;
+      background: rgba(56, 189, 248, 0.12);
       border: 2px dashed var(--accent);
-      opacity: 0.65;
-      animation: spin 18s linear infinite;
     }
-    .hero.risk-ALTO .shield-ring { border-color: var(--red); animation-duration: 5s; }
-    .hero.risk-MEDIO .shield-ring { border-color: var(--amber); animation-duration: 9s; }
-    .hero.risk-BAJO .shield-ring { border-color: var(--green); }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    .hero.risk-ALTO .shield-icon { border-color: var(--danger); background: var(--danger-bg); }
+    .hero.risk-MEDIO .shield-icon { border-color: var(--warn); background: var(--warn-bg); }
+    .hero.risk-BAJO .shield-icon { border-color: var(--ok); background: var(--ok-bg); }
 
     .status-pill {
       display: inline-block;
       padding: 5px 14px;
       border-radius: 999px;
-      font-size: 0.78em;
+      font-size: 12px;
       font-weight: 800;
-      letter-spacing: 0.04em;
-      background: rgba(56, 189, 248, 0.14);
+      letter-spacing: 0.5px;
+      background: rgba(56, 189, 248, 0.15);
       color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      border: 1px solid var(--accent);
       margin-bottom: 10px;
     }
-    .hero.risk-ALTO .status-pill { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border-color: var(--red); }
-    .hero.risk-MEDIO .status-pill { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: var(--amber); }
-    .hero.risk-BAJO .status-pill { background: rgba(34, 197, 94, 0.18); color: #86efac; border-color: var(--green); }
+    .hero.risk-ALTO .status-pill { background: var(--danger-bg); color: #fca5a5; border-color: var(--danger); }
+    .hero.risk-MEDIO .status-pill { background: var(--warn-bg); color: #fcd34d; border-color: var(--warn); }
+    .hero.risk-BAJO .status-pill { background: var(--ok-bg); color: #86efac; border-color: var(--ok); }
 
-    h1 { font-size: 1.55em; font-weight: 900; margin-bottom: 6px; }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 26px;
+      letter-spacing: 0.5px;
+    }
     h1 span { color: var(--accent); }
-    .subtitle { color: var(--muted); font-size: 0.92em; max-width: 540px; margin: 0 auto; }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
 
-    /* Card */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 16px;
+      border-radius: 16px;
+      padding: 16px;
     }
-    .card-title { font-size: 1.05em; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+    }
 
-    /* Context pills */
-    .sector-grid {
-      display: flex;
-      flex-wrap: wrap;
+    .grid-chips {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
-      margin-bottom: 14px;
     }
-    .sector-btn {
+    .chip {
       background: var(--card-2);
       color: var(--text);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 999px;
-      padding: 8px 13px;
-      font-size: 0.84em;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      text-align: left;
+      transition: 0.2s;
     }
-    .sector-btn.active {
-      background: rgba(56, 189, 248, 0.2);
+    .chip.active {
+      background: rgba(37, 99, 235, 0.35);
       border-color: var(--accent);
-      color: #ffffff;
+      color: #fff;
     }
 
-    /* Tabs */
     .tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
-    .tab-btn {
+    .tab {
       background: var(--card-2);
       color: var(--muted);
-      border: 1px solid transparent;
-      border-radius: 12px;
-      padding: 10px 6px;
-      font-size: 0.8em;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 4px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
-      text-align: center;
     }
-    .tab-btn.active {
-      background: rgba(56, 189, 248, 0.18);
+    .tab.active {
+      background: var(--accent-2);
+      color: #fff;
       border-color: var(--accent);
-      color: #ffffff;
     }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+
+    .input-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .mini-btn {
+      background: var(--card-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
 
     textarea {
       width: 100%;
-      min-height: 118px;
-      background: #070e1d;
+      min-height: 115px;
+      background: #081326;
       color: var(--text);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 12px;
-      padding: 12px;
-      font-family: inherit;
-      font-size: 0.96em;
-      resize: vertical;
-    }
-    textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
-
-    /* Auto alert banner */
-    .auto-alert {
-      display: none;
-      margin-top: 10px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: rgba(239, 68, 68, 0.16);
-      border: 1px solid var(--red);
-      color: #fecaca;
-      font-size: 0.88em;
-    }
-    .auto-alert.show { display: block; }
-    .auto-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .auto-tag {
-      background: rgba(239, 68, 68, 0.28);
-      color: #fff;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.82em;
-      font-weight: 700;
-    }
-
-    /* Upload zones */
-    .drop-zone {
-      border: 2px dashed rgba(56, 189, 248, 0.45);
-      border-radius: 14px;
-      padding: 20px 14px;
-      text-align: center;
-      background: #070e1d;
-      cursor: pointer;
-      margin-bottom: 10px;
-    }
-    .drop-zone input { display: none; }
-    .preview-img { max-width: 100%; max-height: 220px; border-radius: 10px; margin-top: 10px; display: none; }
-    .frames-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-    .frames-row img { width: 100%; border-radius: 8px; border: 1px solid var(--border); }
-
-    .rec-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
-    .btn-sec {
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-weight: 700;
-      font-size: 0.88em;
-      cursor: pointer;
-      flex: 1;
-    }
-    .btn-sec.recording { background: rgba(239, 68, 68, 0.25); border-color: var(--red); color: #fecaca; }
-
-    /* Quick tests */
-    .quick-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin: 12px 0;
-    }
-    .quick-btn {
-      background: #0b1830;
-      color: #cbd5e1;
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      border-radius: 10px;
-      padding: 7px 10px;
-      font-size: 0.78em;
-      cursor: pointer;
-    }
-
-    /* Primary CTA */
-    .btn-primary {
-      width: 100%;
-      margin-top: 12px;
-      padding: 15px 18px;
-      border: none;
-      border-radius: 14px;
-      background: linear-gradient(90deg, #0284c7, #2563eb);
-      color: #ffffff;
-      font-size: 1.04em;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
-    }
-    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
-
-    /* Result box */
-    .result-box { display: none; }
-    .result-box.show { display: block; }
-    .verdict-card {
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 14px;
-      border: 2px solid var(--accent);
-      background: #0a1426;
-    }
-    .verdict-card.ALTO { border-color: var(--red); background: rgba(239, 68, 68, 0.12); }
-    .verdict-card.MEDIO { border-color: var(--amber); background: rgba(245, 158, 11, 0.12); }
-    .verdict-card.BAJO { border-color: var(--green); background: rgba(34, 197, 94, 0.12); }
-
-    .verdict-badge { font-size: 1.25em; font-weight: 900; margin-bottom: 6px; }
-    .source-tag { font-size: 0.75em; color: var(--muted); margin-bottom: 10px; font-family: monospace; }
-
-    .layer {
-      background: #070e1d;
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px 14px;
+      padding: 12px;
+      font-size: 15px;
+      font-family: inherit;
+      resize: vertical;
+    }
+
+    .file-box {
+      display: none;
+      background: #081326;
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
       margin-bottom: 10px;
     }
-    .layer h3 { font-size: 0.92em; color: var(--accent); margin-bottom: 4px; }
+    .file-box.show { display: block; }
+    .file-box input { width: 100%; color: var(--muted); }
 
-    .golden-rules {
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid var(--amber);
+    .primary-btn {
+      width: 100%;
+      margin-top: 12px;
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .primary-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .result-card {
+      display: none;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .result-card.show { display: block; }
+    .result-card.risk-ALTO { border-color: var(--danger); }
+    .result-card.risk-MEDIO { border-color: var(--warn); }
+    .result-card.risk-BAJO { border-color: var(--ok); }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .motor-badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    .result-list {
+      margin: 8px 0 14px;
+      padding-left: 20px;
+    }
+    .result-list li { margin-bottom: 6px; }
+
+    .emergency-box {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger);
       border-radius: 12px;
       padding: 14px;
       margin-top: 12px;
     }
-    .golden-rules h3 { color: #fcd34d; font-size: 0.95em; margin-bottom: 8px; }
-    .golden-rules ul { padding-left: 18px; font-size: 0.9em; }
-    .golden-rules li { margin-bottom: 5px; }
-
-    .action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-
-    /* Checklist & Constitution */
-    .check-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 8px 0;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-      font-size: 0.92em;
+    .emergency-box h4 {
+      margin: 0 0 6px;
+      color: #fca5a5;
     }
-    .check-item input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--green); }
 
-    details summary { cursor: pointer; font-weight: 800; color: var(--accent); }
-    details ul { margin-top: 10px; padding-left: 18px; font-size: 0.88em; color: var(--muted); }
-    details li { margin-bottom: 6px; }
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .action-btn {
+      flex: 1;
+      min-width: 140px;
+      background: var(--card-2);
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+    }
+    .action-btn.whatsapp { background: #15803d; border-color: #22c55e; }
+    .action-btn.sos { background: #b91c1c; border-color: #ef4444; }
 
-    .footer-note { text-align: center; font-size: 0.78em; color: var(--muted); margin-top: 20px; }
+    .sos-banner {
+      background: rgba(185, 28, 28, 0.22);
+      border: 1px solid var(--danger);
+      color: #fecaca;
+      border-radius: 14px;
+      padding: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      width: 100%;
+      font-size: 15px;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal.show { display: flex; }
+    .modal-content {
+      background: var(--card);
+      border: 2px solid var(--danger);
+      border-radius: 16px;
+      max-width: 520px;
+      width: 100%;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .privacy-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- Install PWA Banner -->
-    <div id="installBanner" class="install-banner">
-      <div>
-        <strong>📲 Instala Escudo IA BUENA</strong><br />
-        <small>Llévalo en la pantalla de tu móvil como una app gratis.</small>
-      </div>
-      <button id="installBtn" class="install-btn">Instalar</button>
-    </div>
-
-    <!-- Easy Mode Bar -->
+    <!-- Barra superior: Modo Fácil + Idiomas -->
     <div class="top-bar">
       <label class="easy-toggle">
-        <input type="checkbox" id="easyModeToggle" />
-        <span>👴 Modo Fácil (letra grande + voz)</span>
+        <input type="checkbox" id="easyModeCheck" />
+        <span id="txtEasyMode">👵 Modo Fácil (letra grande + voz)</span>
       </label>
-      <span class="tech-only" style="font-size:12px;color:var(--muted);">PWA v3.1</span>
-    </div>
-
-    <!-- Pulse Bar -->
-    <div id="pulseBar" class="pulse-bar">
-      ● PULSO-GENESIS: X9F4-K72L-M19P-V3C8-R40T-V72B · IA-B-8K41-W90C-2026-CRY · SEQ-F01 → ACTIVA
-    </div>
-
-    <!-- Hero Shield -->
-    <section id="heroBox" class="hero">
-      <div class="shield-wrap">
-        <div class="shield-ring"></div>
-        <img src="./icon.svg" alt="Escudo IA BUENA" width="82" height="82" style="border-radius:20px;" />
+      <div class="lang-bar">
+        <button class="lang-btn active" data-lang="es">🇪🇸 ES</button>
+        <button class="lang-btn" data-lang="en">🇬🇧 EN</button>
+        <button class="lang-btn" data-lang="fr">🇫🇷 FR</button>
       </div>
-      <div id="statusPill" class="status-pill">ESTADO: VIGILANCIA ACTIVA</div>
+    </div>
+
+    <!-- Cabecera Escudo -->
+    <div class="hero" id="heroCard">
+      <div class="shield-icon" id="shieldIcon">🛡️</div>
+      <div class="status-pill" id="statusPill">ESCUDO ACTIVO · LISTO</div>
       <h1>ESCUDO <span>IA BUENA</span></h1>
-      <p class="subtitle">
+      <p class="subtitle" id="txtSubtitle">
         Frena, verifica y confirma fuera del canal sospechoso. Protección frente a estafas cripto, banca, voces clonadas y vídeos falsos.
       </p>
-    </section>
+    </div>
 
-    <!-- Main Input Card -->
-    <section class="card">
-      <div class="card-title">1. ¿Dónde ha ocurrido el posible engaño?</div>
-      <div id="sectorGrid" class="sector-grid"></div>
+    <!-- Paso 1: Categoría -->
+    <div class="card">
+      <h2 class="section-title" id="txtStep1">1. ¿Dónde ha ocurrido el posible engaño?</h2>
+      <div class="grid-chips" id="categoryGrid"></div>
+    </div>
 
-      <div class="card-title" style="margin-top:6px;">2. Elige qué quieres analizar</div>
+    <!-- Paso 2: Tipo y contenido -->
+    <div class="card">
+      <h2 class="section-title" id="txtStep2">2. Elige qué quieres analizar</h2>
       <div class="tabs">
-        <button class="tab-btn active" data-tab="text">💬 Texto</button>
-        <button class="tab-btn" data-tab="image">🖼️ Captura</button>
-        <button class="tab-btn" data-tab="audio">🎙️ Voz/Audio</button>
-        <button class="tab-btn" data-tab="video">🎬 Vídeo</button>
+        <button class="tab active" data-type="texto" id="tabTexto">Texto</button>
+        <button class="tab" data-type="imagen" id="tabImagen">Captura</button>
+        <button class="tab" data-type="audio" id="tabAudio">Audio</button>
+        <button class="tab" data-type="video" id="tabVideo">Vídeo</button>
       </div>
 
-      <!-- Tab: Text -->
-      <div id="panel-text" class="tab-panel active">
-        <textarea id="textInput" placeholder="Pega aquí el mensaje de WhatsApp, SMS del banco, correo, oferta cripto o enlace sospechoso..."></textarea>
-        <div id="autoAlert" class="auto-alert">
-          <strong>🚨 ALERTA AUTOMÁTICA:</strong> Se detectan señales típicas de estafa o manipulación. No pulses enlaces ni envíes dinero o claves.
-          <div id="autoTags" class="auto-tags"></div>
-        </div>
+      <div class="file-box" id="fileBox">
+        <p id="txtFileHelp" style="margin:0 0 8px; font-size:14px; color:var(--muted);">Sube una captura, audio o vídeo corto:</p>
+        <input type="file" id="fileInput" />
       </div>
 
-      <!-- Tab: Image -->
-      <div id="panel-image" class="tab-panel">
-        <label class="drop-zone">
-          <input type="file" id="imageInput" accept="image/*" />
-          <strong>📸 Toca aquí para subir una captura de pantalla</strong><br />
-          <small style="color:var(--muted);">WhatsApp, SMS bancario, correo o app cripto</small>
-        </label>
-        <img id="imagePreview" class="preview-img" alt="Vista previa" />
+      <div class="input-actions">
+        <button class="mini-btn" id="btnPaste">📋 Pegar mensaje</button>
+        <button class="mini-btn" id="btnClear">🧹 Limpiar</button>
       </div>
 
-      <!-- Tab: Audio -->
-      <div id="panel-audio" class="tab-panel">
-        <label class="drop-zone">
-          <input type="file" id="audioInput" accept="audio/*" />
-          <strong>🎵 Subir nota de voz o grabación (.mp3, .wav, .m4a, .ogg)</strong>
-        </label>
-        <div class="rec-row">
-          <button id="recordBtn" class="btn-sec">🎙️ Grabar llamada en altavoz (directo)</button>
-        </div>
-        <p id="audioStatus" style="font-size:0.85em;color:var(--accent);margin-top:8px;"></p>
-        <audio id="audioPreview" controls style="width:100%;margin-top:8px;display:none;"></audio>
+      <textarea id="inputText" placeholder="Pega aquí el mensaje de WhatsApp, SMS del banco, correo, oferta cripto o enlace sospechoso..."></textarea>
+
+      <button class="primary-btn" id="btnAnalyze">🛡️ Analizar ahora</button>
+    </div>
+
+    <!-- Resultado -->
+    <div class="result-card" id="resultCard">
+      <div class="result-header">
+        <strong id="resRiskTitle" style="font-size:20px;"></strong>
+        <span class="motor-badge" id="resMotor"></span>
+      </div>
+      <p id="resExplanation" style="margin:8px 0 12px;"></p>
+
+      <strong id="lblSignals">🚩 Señales detectadas:</strong>
+      <ul class="result-list" id="resSignals"></ul>
+
+      <strong id="lblAdvice">✅ Qué debes hacer ahora:</strong>
+      <ul class="result-list" id="resAdvice"></ul>
+
+      <div class="emergency-box" id="resEmergencyBox">
+        <h4 id="lblEmergency">🚨 Si ya pulsaste, diste datos o enviaste dinero:</h4>
+        <p id="resEmergencyText" style="margin:0;"></p>
       </div>
 
-      <!-- Tab: Video -->
-      <div id="panel-video" class="tab-panel">
-        <label class="drop-zone">
-          <input type="file" id="videoInput" accept="video/*" />
-          <strong>🎬 Subir vídeo sospechoso (.mp4, .mov, .webm)</strong><br />
-          <small style="color:var(--muted);">Extraemos 3 fotogramas clave automáticamente en tu dispositivo</small>
-        </label>
-        <p id="videoStatus" style="font-size:0.85em;color:var(--accent);margin-top:6px;"></p>
-        <div id="framesRow" class="frames-row"></div>
+      <div class="action-row">
+        <button class="action-btn" id="btnSpeak">🔊 Escuchar</button>
+        <a class="action-btn whatsapp" id="btnWhatsapp" target="_blank" rel="noopener">💬 Avisar por WhatsApp</a>
+        <a class="action-btn sos" id="btnCall017" href="tel:017">📞 Llamar al 017</a>
       </div>
+    </div>
 
-      <!-- Context note for media tabs -->
-      <div id="mediaNoteWrap" style="display:none;margin-top:10px;">
-        <textarea id="mediaNote" style="min-height:68px;" placeholder="Opcional: explica brevemente dónde viste esto o qué te piden..."></textarea>
+    <!-- Botón permanente de emergencia -->
+    <button class="sos-banner" id="btnOpenSOS">🚨 ¿Qué hago si ya caí en la estafa?</button>
+
+    <p class="privacy-note" id="txtPrivacy">
+      🔒 Tu privacidad es lo primero: ESCUDO IA BUENA no guarda ni vende tus mensajes.
+    </p>
+  </div>
+
+  <!-- Modal de Emergencia -->
+  <div class="modal" id="sosModal">
+    <div class="modal-content">
+      <h3 id="sosTitle" style="margin-top:0; color:#fca5a5;">🚨 Protocolo de Emergencia</h3>
+      <ol id="sosSteps" style="padding-left:20px;"></ol>
+      <div class="action-row">
+        <a class="action-btn sos" id="sosCallBtn" href="tel:017">📞 Llamar al 017 (INCIBE España)</a>
+        <button class="action-btn" id="btnCloseSOS">Cerrar</button>
       </div>
-
-      <!-- Quick Tests -->
-      <div style="margin-top:14px;font-size:0.82em;color:var(--muted);font-weight:700;">Casos de prueba rápidos:</div>
-      <div class="quick-grid" id="quickGrid"></div>
-
-      <button id="verifyBtn" class="btn-primary">🛡️ Activar Escudo IA BUENA (Verificar)</button>
-    </section>
-
-    <!-- Results -->
-    <section id="resultBox" class="card result-box">
-      <div id="verdictCard" class="verdict-card">
-        <div id="verdictBadge" class="verdict-badge"></div>
-        <div id="sourceTag" class="source-tag"></div>
-        <p id="verdictHeadline" style="font-weight:700;font-size:1.05em;"></p>
-        <div class="action-row">
-          <button id="speakBtn" class="btn-sec">🔊 Escuchar alerta</button>
-          <button id="stopSpeakBtn" class="btn-sec">⏹️ Parar voz</button>
-          <button id="copyBtn" class="btn-sec">📋 Copiar resumen</button>
-        </div>
-      </div>
-
-      <div class="layer">
-        <h3>1. Capa de Origen</h3>
-        <p id="layerOrigin"></p>
-      </div>
-      <div class="layer">
-        <h3>2. Capa de Intención</h3>
-        <p id="layerIntention"></p>
-      </div>
-      <div class="layer">
-        <h3>3. Capa de Contraste Humano (Qué hacer ahora)</h3>
-        <p id="layerContrast"></p>
-      </div>
-
-      <div id="goldenRules" class="golden-rules"></div>
-    </section>
-
-    <!-- Human Checklist -->
-    <section class="card">
-      <div class="card-title">✅ Comprobación humana de 3 pasos</div>
-      <label class="check-item"><input type="checkbox" /> <span><strong>He frenado 10 segundos</strong> sin dejarme llevar por la prisa ni el miedo.</span></label>
-      <label class="check-item"><input type="checkbox" /> <span><strong>No he compartido</strong> claves, códigos SMS, frase semilla ni dinero.</span></label>
-      <label class="check-item"><input type="checkbox" /> <span><strong>He comprobado por otro canal</strong> (llamando yo mismo al número guardado o a mi banco oficial).</span></label>
-    </section>
-
-    <!-- Ethical Constitution -->
-    <section class="card">
-      <details>
-        <summary>📜 Constitución Ética de la IA BUENA</summary>
-        <ul>
-          <li><strong>Primacía humana:</strong> El escudo te avisa y orienta, pero tú siempre tienes el control.</li>
-          <li><strong>Estrictamente defensiva:</strong> Protege y educa; jamás ataca ni vigila a nadie.</li>
-          <li><strong>Privacidad por diseño:</strong> Tus mensajes y archivos no se venden ni se almacenan.</li>
-          <li><strong>Honestidad sobre sus límites:</strong> Ninguna IA es infalible al 100%; contrasta siempre por una vía oficial.</li>
-          <li><strong>Accesibilidad universal:</strong> Diseñada para que cualquier persona la entienda en 3 segundos.</li>
-        </ul>
-      </details>
-    </section>
-
-    <p class="footer-note">ESCUDO IA BUENA · Proyecto ciudadano de defensa digital · Control humano primero</p>
+    </div>
   </div>
 
   <script>
-    // --- PWA Service Worker & Install Prompt ---
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-
-    let deferredPrompt = null;
-    const installBanner = document.getElementById('installBanner');
-    const installBtn = document.getElementById('installBtn');
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      installBanner.classList.add('show');
-    });
-
-    installBtn.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      installBanner.classList.remove('show');
-    });
-
-    // --- State ---
-    const SECTORS = [
-      { id: 'CRY', name: '🪙 Cripto y Web3', code: 'IA-B-8K41-W90C-2026-CRY' },
-      { id: 'BNK', name: '🏦 Banca y Finanzas', code: 'IA-B-4F12-B88S-2026-BNK' },
-      { id: 'PER', name: '👨‍👩‍👧 Familia / WhatsApp', code: 'IA-B-3M84-P19K-2026-PER' },
-      { id: 'COM', name: '📺 Redes y Vídeos', code: 'IA-B-9Q17-X43N-2026-COM' },
-      { id: 'SHP', name: '📦 Paquetería / Compras', code: 'IA-B-6P20-E45A-2026-SHP' },
-      { id: 'DIR', name: '💼 Trabajo / Jefe', code: 'IA-B-6N48-T21M-2026-DIR' },
-      { id: 'DEV', name: '📱 Cuentas / Soporte', code: 'IA-B-7T52-R60V-2026-DEV' },
-      { id: 'GAM', name: '🎮 Videojuegos', code: 'IA-B-5H29-L88W-2026-GAM' },
-      { id: 'FUT', name: '🏠 Hogar / Otros', code: 'IA-B-2Z65-C94D-2026-FUT' }
-    ];
-
-    const QUICK_CASES = [
-      {
-        label: '🪙 Robo frase semilla',
-        sector: 'CRY',
-        text: 'Soporte MetaMask: Tu wallet será bloqueada en 2 horas por actualización obligatoria. Introduce tus 12 palabras de recuperación aquí para validar tus fondos: http://metamask-seguro-web3.xyz'
-      },
-      {
-        label: '🎬 Deepfake Cripto x2',
-        sector: 'CRY',
-        text: 'Vídeo en redes donde un famoso dice: "Envía 0.1 BTC o 500 USDT a esta dirección oficial del sorteo y nuestra IA de trading te devolverá el doble garantizado en 15 minutos".'
-      },
-      {
-        label: '🏦 SMS Banco falso',
-        sector: 'BNK',
-        text: 'AVISO URGENTE DE TU BANCO: Se ha detectado un acceso no autorizado de 1.450€. Pulsa este enlace ahora para cancelar la operación e introduce tu código SMS de confirmación.'
-      },
-      {
-        label: '🎙️ Hijo en apuros',
-        sector: 'PER',
-        text: 'Mamá soy yo, se me ha caído el móvil al agua y te escribo desde otro número. Te mando un audio rápido porque estoy muy nervioso: hazme un Bizum urgente de 680€ ahora mismo y no llames.'
-      },
-      {
-        label: '📺 Vídeo "(Falso)" viral',
-        sector: 'COM',
-        text: 'Vídeo compartido en grupo con un cartel "(Falso)" donde un político anuncia un bloqueo inmediato de cuentas bancarias mañana mismo.'
-      },
-      {
-        label: '✅ Mensaje normal',
-        sector: 'PER',
-        text: 'Hola, ¿a qué hora quedamos el domingo para comer en casa de los abuelos? Llevo el postre.'
-      }
-    ];
-
-    const GOLDEN_RULES = {
-      CRYPTO: {
-        title: '🪙 Reglas de Oro Cripto y Web3',
-        items: [
-          'Nadie legítimo te pedirá jamás tus 12 o 24 palabras (frase semilla) ni tu clave privada.',
-          'Ninguna inversión real garantiza "doblar tu dinero" ni rentabilidades fijas sin riesgo.',
-          'Desconfía de airdrops urgentes, soportes por mensaje privado y enlaces fuera de la web oficial.'
+    const I18N = {
+      es: {
+        easyMode: '👵 Modo Fácil (letra grande + voz)',
+        statusReady: 'ESCUDO ACTIVO · LISTO',
+        statusAnalyzing: 'ANALIZANDO CON IA...',
+        statusAlto: 'ESTADO: ALTO RIESGO / ALERTA',
+        statusMedio: 'ESTADO: PRECAUCIÓN / REVISAR',
+        statusBajo: 'ESTADO: RIESGO BAJO',
+        subtitle: 'Frena, verifica y confirma fuera del canal sospechoso. Protección frente a estafas cripto, banca, voces clonadas y vídeos falsos.',
+        step1: '1. ¿Dónde ha ocurrido el posible engaño?',
+        step2: '2. Elige qué quieres analizar',
+        tabs: ['Texto', 'Captura', 'Audio', 'Vídeo'],
+        paste: '📋 Pegar mensaje',
+        clear: '🧹 Limpiar',
+        placeholder: 'Pega aquí el mensaje de WhatsApp, SMS del banco, correo, oferta cripto o enlace sospechoso...',
+        fileHelp: 'Selecciona el archivo (captura, audio o vídeo):',
+        analyze: '🛡️ Analizar ahora',
+        analyzing: '⏳ Analizando...',
+        signals: '🚩 Señales detectadas:',
+        advice: '✅ Qué debes hacer ahora:',
+        emergency: '🚨 Si ya pulsaste, diste datos o enviaste dinero:',
+        speak: '🔊 Escuchar',
+        whatsapp: '💬 Avisar por WhatsApp',
+        call017: '📞 Llamar al 017',
+        sosBtn: '🚨 ¿Qué hago si ya caí en la estafa?',
+        privacy: '🔒 Tu privacidad es lo primero: ESCUDO IA BUENA no guarda ni vende tus mensajes.',
+        sosTitle: '🚨 Protocolo de Emergencia: actúa ya',
+        sosSteps: [
+          'Corta el contacto de inmediato. No envíes más dinero ni códigos SMS.',
+          'Llama a tu banco usando el teléfono oficial de tu tarjeta para bloquear tarjetas o transferencias.',
+          'Cambia tus contraseñas (correo, banco, redes) y activa la verificación en dos pasos.',
+          'NO borres los mensajes ni capturas: son pruebas para denunciar ante la Policía o Guardia Civil.',
+          'En España, llama gratis y de forma confidencial al 017 (Línea de Ayuda en Ciberseguridad de INCIBE).'
+        ],
+        close: 'Cerrar',
+        emptyAlert: 'Pega un mensaje o sube un archivo primero.',
+        speechLang: 'es-ES',
+        categories: [
+          '🪙 Cripto y Web3', '🏦 Banca y Finanzas',
+          '👪 Familia / WhatsApp', '📺 Redes y Vídeos',
+          '📦 Paquetería / Compras', '💼 Trabajo / Jefe',
+          '🔐 Cuentas / Soporte', '🏠 Hogar / Otros'
         ]
       },
-      BANK: {
-        title: '🏦 Reglas de Oro Bancarias',
-        items: [
-          'Tu banco NUNCA te pedirá códigos SMS, PIN ni mover dinero a una "cuenta segura".',
-          'Si recibes un aviso urgente, cuelga o cierra el mensaje y entra tú mismo desde la app oficial.',
-          'Nunca pulses enlaces de SMS bancarios para iniciar sesión.'
+      en: {
+        easyMode: '👵 Easy Mode (large text + voice)',
+        statusReady: 'SHIELD ACTIVE · READY',
+        statusAnalyzing: 'ANALYZING WITH AI...',
+        statusAlto: 'STATUS: HIGH RISK / SCAM ALERT',
+        statusMedio: 'STATUS: CAUTION / VERIFY',
+        statusBajo: 'STATUS: LOW RISK',
+        subtitle: 'Stop, verify, and confirm outside the suspicious channel. Protection against crypto, banking, cloned voice, and deepfake scams.',
+        step1: '1. Where did the possible scam happen?',
+        step2: '2. Choose what you want to analyze',
+        tabs: ['Text', 'Screenshot', 'Audio', 'Video'],
+        paste: '📋 Paste message',
+        clear: '🧹 Clear',
+        placeholder: 'Paste the WhatsApp message, bank SMS, email, crypto offer, or suspicious link here...',
+        fileHelp: 'Select your file (screenshot, audio, or video):',
+        analyze: '🛡️ Analyze now',
+        analyzing: '⏳ Analyzing...',
+        signals: '🚩 Detected red flags:',
+        advice: '✅ What to do right now:',
+        emergency: '🚨 If you already clicked, shared data, or sent money:',
+        speak: '🔊 Listen',
+        whatsapp: '💬 Share on WhatsApp',
+        call017: '📞 Emergency 017 (ES)',
+        sosBtn: '🚨 What if I already fell for the scam?',
+        privacy: '🔒 Privacy first: ESCUDO IA BUENA never stores or sells your messages.',
+        sosTitle: '🚨 Emergency Protocol: act now',
+        sosSteps: [
+          'Stop replying immediately. Never send more money or SMS codes.',
+          'Call your bank using the official number on the back of your card to freeze accounts or cards.',
+          'Change your passwords (email, banking, social media) and enable 2-step verification.',
+          'Do NOT delete messages or screenshots: keep them as evidence for the police.',
+          'Report the scam to your local cybercrime authority (or call 017 if you are in Spain).'
+        ],
+        close: 'Close',
+        emptyAlert: 'Please paste a message or upload a file first.',
+        speechLang: 'en-US',
+        categories: [
+          '🪙 Crypto & Web3', '🏦 Banking & Finance',
+          '👪 Family / WhatsApp', '📺 Social & Videos',
+          '📦 Delivery / Shopping', '💼 Job / Boss',
+          '🔐 Accounts / Support', '🏠 Home / Other'
         ]
       },
-      DEEPFAKE: {
-        title: '🎙️ Reglas de Oro Anti-Deepfake y Voz Falsa',
-        items: [
-          'Una voz o un vídeo de un familiar o famoso puede clonarse en segundos con IA.',
-          'Acuerda una palabra clave secreta con tu familia para emergencias reales.',
-          'Cuelga y llama tú mismo al número habitual guardado en tu agenda.'
-        ]
-      },
-      GENERAL: {
-        title: '🛡️ Reglas de Oro IA BUENA',
-        items: [
-          'La prisa extrema y el secreto ("no se lo digas a nadie") son las mayores señales de estafa.',
-          'Comprueba siempre la información por un canal independiente y oficial.',
-          'Si dudas, no pagues, no pulses y pregunta a alguien de confianza.'
+      fr: {
+        easyMode: '👵 Mode Facile (grand texte + voix)',
+        statusReady: 'BOUCLIER ACTIF · PRÊT',
+        statusAnalyzing: 'ANALYSE IA EN COURS...',
+        statusAlto: 'ÉTAT : RISQUE ÉLEVÉ / ALERTE',
+        statusMedio: 'ÉTAT : PRUDENCE / VÉRIFIER',
+        statusBajo: 'ÉTAT : RISQUE FAIBLE',
+        subtitle: 'Arrêtez-vous, vérifiez et confirmez par un autre canal. Protection contre les arnaques crypto, bancaires, voix clonées et fausses vidéos.',
+        step1: '1. Où s’est produite la tentative d’arnaque ?',
+        step2: '2. Choisissez ce que vous voulez analyser',
+        tabs: ['Texte', 'Capture', 'Audio', 'Vidéo'],
+        paste: '📋 Coller le message',
+        clear: '🧹 Effacer',
+        placeholder: 'Collez ici le message WhatsApp, SMS bancaire, e-mail, offre crypto ou lien suspect...',
+        fileHelp: 'Sélectionnez le fichier (capture, audio ou vidéo) :',
+        analyze: '🛡️ Analyser maintenant',
+        analyzing: '⏳ Analyse en cours...',
+        signals: '🚩 Signaux détectés :',
+        advice: '✅ Que faire maintenant :',
+        emergency: '🚨 Si vous avez déjà cliqué, partagé des données ou payé :',
+        speak: '🔊 Écouter',
+        whatsapp: '💬 Partager sur WhatsApp',
+        call017: '📞 Urgence 017 (ES)',
+        sosBtn: '🚨 Que faire si je suis déjà tombé dans le piège ?',
+        privacy: '🔒 Vie privée d’abord : ESCUDO IA BUENA ne conserve ni ne vend vos messages.',
+        sosTitle: '🚨 Protocole d’urgence : agissez vite',
+        sosSteps: [
+          'Coupez immédiatement le contact. N’envoyez plus d’argent ni de codes SMS.',
+          'Appelez votre banque via le numéro officiel de votre carte pour faire opposition.',
+          'Changez vos mots de passe (e-mail, banque, réseaux) et activez la double authentification.',
+          'Ne supprimez PAS les messages ni les captures : gardez-les comme preuves pour porter plainte.',
+          'Signalez l’escroquerie aux autorités locales (ou appelez le 017 si vous êtes en Espagne).'
+        ],
+        close: 'Fermer',
+        emptyAlert: 'Veuillez coller un message ou importer un fichier.',
+        speechLang: 'fr-FR',
+        categories: [
+          '🪙 Crypto & Web3', '🏦 Banque & Finances',
+          '👪 Famille / WhatsApp', '📺 Réseaux & Vidéos',
+          '📦 Colis / Achats', '💼 Travail / Patron',
+          '🔐 Comptes / Support', '🏠 Maison / Autres'
         ]
       }
     };
 
-    let currentSector = SECTORS[0];
-    let currentTab = 'text';
-    let uploadedImage = null; // { mimeType, data }
-    let uploadedAudio = null; // { mimeType, data }
-    let extractedFrames = []; // [{ mimeType, data }]
-    let lastResult = null;
+    let currentLang = 'es';
+    let currentCategoryIdx = 1;
+    let currentType = 'texto';
+    let lastResultText = '';
+    let selectedFileBase64 = null;
+    let selectedFileMime = null;
 
-    // --- Render Sectors & Quick Cases ---
-    const sectorGrid = document.getElementById('sectorGrid');
-    const pulseBar = document.getElementById('pulseBar');
+    const el = (id) => document.getElementById(id);
 
-    function renderSectors() {
-      sectorGrid.innerHTML = '';
-      SECTORS.forEach((s) => {
-        const btn = document.createElement('button');
-        btn.className = 'sector-btn' + (s.id === currentSector.id ? ' active' : '');
-        btn.textContent = s.name;
-        btn.onclick = () => {
-          currentSector = s;
-          renderSectors();
-          pulseBar.textContent = `● PULSO-GENESIS: X9F4-K72L-M19P-V3C8-R40T-V72B · ${s.code} · ACTIVA`;
+    function renderLanguage() {
+      const t = I18N[currentLang];
+      el('txtEasyMode').textContent = t.easyMode;
+      el('statusPill').textContent = t.statusReady;
+      el('txtSubtitle').textContent = t.subtitle;
+      el('txtStep1').textContent = t.step1;
+      el('txtStep2').textContent = t.step2;
+      el('tabTexto').textContent = t.tabs[0];
+      el('tabImagen').textContent = t.tabs[1];
+      el('tabAudio').textContent = t.tabs[2];
+      el('tabVideo').textContent = t.tabs[3];
+      el('btnPaste').textContent = t.paste;
+      el('btnClear').textContent = t.clear;
+      el('inputText').placeholder = t.placeholder;
+      el('txtFileHelp').textContent = t.fileHelp;
+      el('btnAnalyze').textContent = t.analyze;
+      el('lblSignals').textContent = t.signals;
+      el('lblAdvice').textContent = t.advice;
+      el('lblEmergency').textContent = t.emergency;
+      el('btnSpeak').textContent = t.speak;
+      el('btnWhatsapp').textContent = t.whatsapp;
+      el('btnCall017').textContent = t.call017;
+      el('btnOpenSOS').textContent = t.sosBtn;
+      el('txtPrivacy').textContent = t.privacy;
+      el('sosTitle').textContent = t.sosTitle;
+      el('btnCloseSOS').textContent = t.close;
+      el('sosSteps').innerHTML = t.sosSteps.map((s) => `<li style="margin-bottom:8px;">${s}</li>`).join('');
+
+      // Render categories
+      const grid = el('categoryGrid');
+      grid.innerHTML = '';
+      t.categories.forEach((cat, idx) => {
+        const b = document.createElement('button');
+        b.className = 'chip' + (idx === currentCategoryIdx ? ' active' : '');
+        b.textContent = cat;
+        b.onclick = () => {
+          currentCategoryIdx = idx;
+          renderLanguage();
         };
-        sectorGrid.appendChild(btn);
-      });
-    }
-    renderSectors();
-
-    const quickGrid = document.getElementById('quickGrid');
-    QUICK_CASES.forEach((c) => {
-      const btn = document.createElement('button');
-      btn.className = 'quick-btn';
-      btn.textContent = c.label;
-      btn.onclick = () => {
-        const found = SECTORS.find((s) => s.id === c.sector);
-        if (found) { currentSector = found; renderSectors(); }
-        switchTab('text');
-        textInput.value = c.text;
-        runAutoScan();
-      };
-      quickGrid.appendChild(btn);
-    });
-
-    // --- Tabs ---
-    const tabBtns = document.querySelectorAll('.tab-btn');
-    const mediaNoteWrap = document.getElementById('mediaNoteWrap');
-
-    function switchTab(tab) {
-      currentTab = tab;
-      tabBtns.forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${tab}`));
-      mediaNoteWrap.style.display = tab === 'text' ? 'none' : 'block';
-    }
-    tabBtns.forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-
-    // --- Easy Mode ---
-    const easyModeToggle = document.getElementById('easyModeToggle');
-    easyModeToggle.addEventListener('change', () => {
-      document.body.classList.toggle('easy-mode', easyModeToggle.checked);
-    });
-
-    // --- Real-time Auto Scan ---
-    const textInput = document.getElementById('textInput');
-    const autoAlert = document.getElementById('autoAlert');
-    const autoTags = document.getElementById('autoTags');
-
-    function detectSignals(raw) {
-      const t = (raw || '').toLowerCase();
-      const signals = [];
-      let score = 0;
-
-      if (/(urgente|ahora mismo|inmediato|2 horas|bloquead|cancelar|último aviso|expira)/i.test(t)) {
-        signals.push('Urgencia o presión'); score += 2;
-      }
-      if (/(frase semilla|12 palabras|24 palabras|seed phrase|wallet|metamask|usdt|btc|cripto|airdrop|rentabilidad garantizada|doblar)/i.test(t)) {
-        signals.push('Riesgo Cripto / Web3'); score += 3;
-      }
-      if (/(banco|bizum|transferencia|código sms|pin|iban|cuenta segura|cargo no autorizado)/i.test(t)) {
-        signals.push('Riesgo Bancario / Pagos'); score += 2;
-      }
-      if (/(no llames|no se lo digas|secreto|móvil al agua|otro número|mamá soy yo|papá soy yo)/i.test(t)) {
-        signals.push('Suplantación / Aislamiento'); score += 3;
-      }
-      if (/(http:\/\/|https:\/\/|\.xyz|\.top|\.ru|bit\.ly|tinyurl)/i.test(t)) {
-        signals.push('Enlace externo sospechoso'); score += 2;
-      }
-      if (/(\(falso\)|deepfake|famoso|sorteo|regalo|herencia|político)/i.test(t)) {
-        signals.push('Posible montaje o Deepfake'); score += 2;
-      }
-      return { signals, score };
-    }
-
-    function runAutoScan() {
-      const { signals, score } = detectSignals(textInput.value);
-      if (score >= 2) {
-        autoAlert.classList.add('show');
-        autoTags.innerHTML = signals.map((s) => `<span class="auto-tag">• ${s}</span>`).join('');
-      } else {
-        autoAlert.classList.remove('show');
-      }
-    }
-    textInput.addEventListener('input', runAutoScan);
-
-    // --- File Handlers ---
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const res = reader.result.toString();
-          resolve(res.split(',')[1]);
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
+        grid.appendChild(b);
       });
     }
 
-    document.getElementById('imageInput').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const b64 = await fileToBase64(file);
-      uploadedImage = { mimeType: file.type || 'image/jpeg', data: b64 };
-      const img = document.getElementById('imagePreview');
-      img.src = URL.createObjectURL(file);
-      img.style.display = 'block';
+    // Idioma
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.lang-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentLang = btn.dataset.lang;
+        renderLanguage();
+      });
     });
 
-    document.getElementById('audioInput').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const b64 = await fileToBase64(file);
-      uploadedAudio = { mimeType: file.type || 'audio/mpeg', data: b64 };
-      document.getElementById('audioStatus').textContent = `✅ Audio listo: ${file.name}`;
-      const ap = document.getElementById('audioPreview');
-      ap.src = URL.createObjectURL(file);
-      ap.style.display = 'block';
+    // Modo Fácil
+    el('easyModeCheck').addEventListener('change', (e) => {
+      document.body.classList.toggle('easy-mode', e.target.checked);
     });
 
-    // Live audio recording
-    let mediaRecorder = null;
-    let audioChunks = [];
-    const recordBtn = document.getElementById('recordBtn');
-    recordBtn.addEventListener('click', async () => {
-      if (mediaRecorder && mediaRecorder.state === 'recording') {
-        mediaRecorder.stop();
-        recordBtn.classList.remove('recording');
-        recordBtn.textContent = '🎙️ Grabar llamada en altavoz (directo)';
-        return;
-      }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        audioChunks = [];
-        mediaRecorder = new MediaRecorder(stream);
-        mediaRecorder.ondataavailable = (ev) => audioChunks.push(ev.data);
-        mediaRecorder.onstop = async () => {
-          stream.getTracks().forEach((t) => t.stop());
-          const blob = new Blob(audioChunks, { type: 'audio/webm' });
-          const b64 = await fileToBase64(blob);
-          uploadedAudio = { mimeType: 'audio/webm', data: b64 };
-          document.getElementById('audioStatus').textContent = '✅ Grabación lista para analizar.';
-          const ap = document.getElementById('audioPreview');
-          ap.src = URL.createObjectURL(blob);
-          ap.style.display = 'block';
-        };
-        mediaRecorder.start();
-        recordBtn.classList.add('recording');
-        recordBtn.textContent = '⏹️ Detener grabación';
-        document.getElementById('audioStatus').textContent = '🔴 Grabando audio en directo...';
-      } catch {
-        document.getElementById('audioStatus').textContent = '⚠️ No se pudo acceder al micrófono. Comprueba los permisos.';
-      }
-    });
-
-    // Video frame extraction (3 keyframes)
-    document.getElementById('videoInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const status = document.getElementById('videoStatus');
-      const row = document.getElementById('framesRow');
-      status.textContent = '⏳ Extrayendo 3 fotogramas clave del vídeo...';
-      row.innerHTML = '';
-      extractedFrames = [];
-
-      const video = document.createElement('video');
-      video.muted = true;
-      video.playsInline = true;
-      video.src = URL.createObjectURL(file);
-
-      video.onloadedmetadata = async () => {
-        const dur = Math.max(video.duration || 3, 1);
-        const times = [dur * 0.15, dur * 0.5, dur * 0.85];
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-
-        for (const t of times) {
-          await new Promise((res) => {
-            video.currentTime = Math.min(t, dur - 0.1);
-            video.onseeked = () => {
-              const scale = Math.min(1, 512 / (video.videoWidth || 512));
-              canvas.width = (video.videoWidth || 480) * scale;
-              canvas.height = (video.videoHeight || 270) * scale;
-              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-              const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
-              extractedFrames.push({ mimeType: 'image/jpeg', data: dataUrl.split(',')[1] });
-              const img = document.createElement('img');
-              img.src = dataUrl;
-              row.appendChild(img);
-              res();
-            };
-          });
+    // Pestañas de tipo
+    document.querySelectorAll('.tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentType = tab.dataset.type;
+        const fileBox = el('fileBox');
+        const fileInput = el('fileInput');
+        if (currentType === 'texto') {
+          fileBox.classList.remove('show');
+          selectedFileBase64 = null;
+          selectedFileMime = null;
+        } else {
+          fileBox.classList.add('show');
+          fileInput.accept = currentType === 'imagen' ? 'image/*' : currentType === 'audio' ? 'audio/*' : 'video/*';
         }
-        status.textContent = '✅ 3 fotogramas extraídos y listos para verificar.';
-      };
+      });
     });
 
-    // --- Local Heuristic Fallback ---
-    function buildLocalAnalysis(text) {
-      const { signals, score } = detectSignals(text);
-      const hasMedia = (currentTab === 'image' && uploadedImage) ||
-                       (currentTab === 'audio' && uploadedAudio) ||
-                       (currentTab === 'video' && extractedFrames.length > 0);
+    // Lectura de archivo a base64
+    el('fileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      selectedFileMime = file.type || 'image/jpeg';
+      const reader = new FileReader();
+      reader.onload = () => { selectedFileBase64 = reader.result; };
+      reader.readAsDataURL(file);
+    });
 
-      let risk = 'BAJO';
-      if (score >= 4) risk = 'ALTO';
-      else if (score >= 2 || (hasMedia && !text.trim())) risk = 'MEDIO';
+    // Pegar en un toque
+    el('btnPaste').addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) el('inputText').value = text;
+      } catch {
+        el('inputText').focus();
+      }
+    });
 
-      let ruleCategory = 'GENERAL';
-      if (currentSector.id === 'CRY' || /cripto|wallet|semilla|btc|usdt/i.test(text)) ruleCategory = 'CRYPTO';
-      else if (currentSector.id === 'BNK' || /banco|bizum|sms|pin|cuenta/i.test(text)) ruleCategory = 'BANK';
-      else if (currentTab === 'audio' || currentTab === 'video' || /falso|deepfake|audio|vídeo|video/i.test(text)) ruleCategory = 'DEEPFAKE';
+    el('btnClear').addEventListener('click', () => {
+      el('inputText').value = '';
+      el('fileInput').value = '';
+      selectedFileBase64 = null;
+      el('resultCard').classList.remove('show');
+      el('heroCard').className = 'hero';
+      el('statusPill').textContent = I18N[currentLang].statusReady;
+    });
 
-      const headlines = {
-        ALTO: '¡CUIDADO! Señales claras de estafa o suplantación. No actúes ni envíes nada.',
-        MEDIO: 'PRECAUCIÓN: Hay elementos sospechosos o sin verificar. Comprueba antes de confiar.',
-        BAJO: 'No se detectan señales evidentes de estafa en el texto, pero mantén el sentido común.'
-      };
-
-      const origin = signals.length
-        ? `Señales detectadas: ${signals.join(', ')}. Los estafadores suelen ocultar su identidad real usando enlaces externos, números desconocidos o montajes.`
-        : (hasMedia ? 'Has adjuntado un archivo multimedia. En modo local (sin servidor de IA conectado) no se inspeccionan píxeles ni frecuencias de voz: usa el contraste humano o activa el motor en la nube.' : 'No se ven enlaces maliciosos ni marcas explícitas de suplantación en el texto.');
-
-      const intention = risk === 'ALTO'
-        ? 'Busca provocar miedo, prisa o codicia para que entregues dinero, códigos o claves privadas sin pensar.'
-        : (risk === 'MEDIO' ? 'Podría intentar ganarse tu confianza o presionarte para dar un paso precipitado.' : 'El tono parece cotidiano y sin presión financiera ni petición de datos sensibles.');
-
-      const contrast = ruleCategory === 'CRYPTO'
-        ? 'No conectes tu wallet ni escribas tus 12/24 palabras. Entra solo desde la app oficial que tú ya tenías instalada.'
-        : ruleCategory === 'BANK'
-        ? 'Cierra este mensaje y llama al teléfono oficial de tu banco (el que aparece detrás de tu tarjeta) o entra desde tu app bancaria habitual.'
-        : 'Comprueba la identidad o la noticia por un canal independiente: llama tú mismo a la persona usando tu agenda o busca la noticia en medios fiables.';
-
-      return {
-        source: 'IA BUENA · Motor Heurístico Local (Offline)',
-        risk,
-        headline: headlines[risk],
-        origin,
-        intention,
-        contrast,
-        ruleCategory
-      };
+    // Voz
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = I18N[currentLang].speechLang;
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
     }
+    el('btnSpeak').addEventListener('click', () => speakText(lastResultText));
 
-    // --- Verify Action ---
-    const verifyBtn = document.getElementById('verifyBtn');
-    verifyBtn.addEventListener('click', async () => {
-      const text = currentTab === 'text' ? textInput.value.trim() : document.getElementById('mediaNote').value.trim();
-      const mediaParts = [];
-      if (currentTab === 'image' && uploadedImage) mediaParts.push(uploadedImage);
-      if (currentTab === 'audio' && uploadedAudio) mediaParts.push(uploadedAudio);
-      if (currentTab === 'video' && extractedFrames.length) mediaParts.push(...extractedFrames);
+    // Modal SOS
+    el('btnOpenSOS').addEventListener('click', () => el('sosModal').classList.add('show'));
+    el('btnCloseSOS').addEventListener('click', () => el('sosModal').classList.remove('show'));
 
-      if (!text && mediaParts.length === 0) {
-        alert('Escribe o pega un mensaje, o sube una captura, audio o vídeo para analizar.');
+    // Analizar
+    el('btnAnalyze').addEventListener('click', async () => {
+      const t = I18N[currentLang];
+      const texto = el('inputText').value.trim();
+      if (!texto && !selectedFileBase64) {
+        alert(t.emptyAlert);
         return;
       }
 
-      verifyBtn.disabled = true;
-      verifyBtn.textContent = '⏳ Analizando en 3 capas...';
+      const btn = el('btnAnalyze');
+      btn.disabled = true;
+      btn.textContent = t.analyzing;
+      el('statusPill').textContent = t.statusAnalyzing;
 
-      let result = null;
       try {
         const resp = await fetch('/api/analizar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, sector: currentSector.name, mediaParts })
+          body: JSON.stringify({
+            texto,
+            categoria: t.categories[currentCategoryIdx],
+            tipo: currentType,
+            idioma: currentLang,
+            archivo: selectedFileBase64,
+            mimeType: selectedFileMime
+          })
         });
-        if (resp.ok) {
-          result = await resp.json();
-        }
-      } catch {
-        // Fallback silencioso a motor local
-      }
 
-      if (!result || !result.risk) {
-        result = buildLocalAnalysis(text);
-      }
+        const data = await resp.json();
+        const riesgo = (data.riesgo || 'MEDIO').toUpperCase();
 
-      renderResult(result);
-      verifyBtn.disabled = false;
-      verifyBtn.textContent = '🛡️ Activar Escudo IA BUENA (Verificar)';
+        el('heroCard').className = `hero risk-${riesgo}`;
+        el('statusPill').textContent = riesgo === 'ALTO' ? t.statusAlto : riesgo === 'BAJO' ? t.statusBajo : t.statusMedio;
+
+        const rc = el('resultCard');
+        rc.className = `result-card show risk-${riesgo}`;
+        el('resRiskTitle').textContent = `${riesgo === 'ALTO' ? '🚨' : riesgo === 'MEDIO' ? '⚠️' : '✅'} ${data.titulo || riesgo}`;
+        el('resMotor').textContent = `⚡ ${data.motor || 'IA'} · ${data.puntuacion ?? ''}%`;
+        el('resExplanation').textContent = data.explicacion || '';
+        el('resSignals').innerHTML = (data.senales || []).map((s) => `<li>${s}</li>`).join('');
+        el('resAdvice').innerHTML = (data.consejos || []).map((c) => `<li>${c}</li>`).join('');
+        el('resEmergencyText').textContent = data.emergencia || '';
+
+        const shareMsg = `🛡️ ESCUDO IA BUENA (${riesgo}): ${data.titulo}. ${data.explicacion}`;
+        el('btnWhatsapp').href = `https://wa.me/?text=${encodeURIComponent(shareMsg)}`;
+
+        lastResultText = `${data.titulo}. ${data.explicacion}. ${(data.consejos || []).join('. ')}`;
+        if (el('easyModeCheck').checked) speakText(lastResultText);
+
+        rc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (err) {
+        alert('Error de conexión. Inténtalo de nuevo.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = t.analyze;
+      }
     });
 
-    function renderResult(r) {
-      lastResult = r;
-      const heroBox = document.getElementById('heroBox');
-      const statusPill = document.getElementById('statusPill');
-      heroBox.className = `hero risk-${r.risk}`;
-
-      const statusLabels = {
-        ALTO: 'ESTADO: ALTO RIESGO / ALERTA',
-        MEDIO: 'ESTADO: PRECAUCIÓN / VERIFICAR',
-        BAJO: 'ESTADO: RIESGO BAJO'
-      };
-      statusPill.textContent = statusLabels[r.risk] || 'ESTADO: VERIFICADO';
-
-      const vc = document.getElementById('verdictCard');
-      vc.className = `verdict-card ${r.risk}`;
-      const icons = { ALTO: '🔴 ALTO RIESGO', MEDIO: '🟡 PRECAUCIÓN', BAJO: '🟢 RIESGO BAJO' };
-      document.getElementById('verdictBadge').textContent = icons[r.risk] || r.risk;
-      document.getElementById('sourceTag').textContent = r.source || 'IA BUENA';
-      document.getElementById('verdictHeadline').textContent = r.headline;
-      document.getElementById('layerOrigin').textContent = r.origin;
-      document.getElementById('layerIntention').textContent = r.intention;
-      document.getElementById('layerContrast').textContent = r.contrast;
-
-      const gr = GOLDEN_RULES[r.ruleCategory] || GOLDEN_RULES.GENERAL;
-      document.getElementById('goldenRules').innerHTML = `
-        <h3>${gr.title}</h3>
-        <ul>${gr.items.map((i) => `<li>${i}</li>`).join('')}</ul>
-      `;
-
-      const rb = document.getElementById('resultBox');
-      rb.classList.add('show');
-      rb.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-      if (easyModeToggle.checked) {
-        speakResult();
-      }
+    // Registrar Service Worker PWA
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
 
-    // --- Speech & Copy ---
-    function speakResult() {
-      if (!lastResult || !('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const msg = new SpeechSynthesisUtterance(
-        `Resultado del Escudo IA Buena. Riesgo ${lastResult.risk}. ${lastResult.headline}. Qué hacer ahora: ${lastResult.contrast}`
-      );
-      msg.lang = 'es-ES';
-      msg.rate = easyModeToggle.checked ? 0.92 : 1.0;
-      window.speechSynthesis.speak(msg);
-    }
-
-    document.getElementById('speakBtn').addEventListener('click', speakResult);
-    document.getElementById('stopSpeakBtn').addEventListener('click', () => {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    });
-
-    document.getElementById('copyBtn').addEventListener('click', async () => {
-      if (!lastResult) return;
-      const summary = `🛡️ ESCUDO IA BUENA (${lastResult.risk})
-${lastResult.headline}
-• Qué hacer: ${lastResult.contrast}`;
-      try {
-        await navigator.clipboard.writeText(summary);
-        document.getElementById('copyBtn').textContent = '✅ Copiado';
-        setTimeout(() => (document.getElementById('copyBtn').textContent = '📋 Copiar resumen'), 2000);
-      } catch {
-        alert(summary);
-      }
-    });
+    renderLanguage();
   </script>
 </body>
 </html>
