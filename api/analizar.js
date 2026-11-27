@@ -1,61 +1,101 @@
 export default async function handler(req, res) {
+  // Cabeceras CORS para evitar bloqueos desde la PWA
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Método no permitido' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return res.status(503).json({
-      error: 'API_KEY_NOT_CONFIGURED',
-      message: 'El motor en la nube aún no tiene clave configurada; usando respaldo local.'
-    });
-  }
-
   try {
-    const { text = '', sector = 'Criptomonedas y Web3', mediaParts = [] } = req.body || {};
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
 
-    const systemInstruction = `Eres ESCUDO IA BUENA, un sistema estrictamente defensivo diseñado para proteger a las personas frente a estafas, phishing, suplantación de identidad, fraudes bancarios, robos de criptomonedas, voces clonadas y videos deepfake.
-Reglas inquebrantables:
-1. Claridad extrema en español sencillo (comprensible en 3 segundos incluso para personas mayores).
-2. Honestidad: nunca prometas certeza del 100%, explica señales concretas.
-3. Responde ÚNICAMENTE en JSON válido con esta estructura exacta:
-{
-  "risk": "ALTO" | "MEDIO" | "BAJO",
-  "headline": "Frase corta y contundente (máx 18 palabras)",
-  "origin": "Análisis de Capa 1: remitente, enlaces, metadatos o señales visuales/sonoras",
-  "intention": "Análisis de Capa 2: manipulación emocional, urgencia, codicia, miedo o petición de claves/dinero",
-  "contrast": "Análisis de Capa 3: qué comprobación exacta debe hacer el humano fuera de este canal",
-  "ruleCategory": "CRYPTO" | "BANK" | "DEEPFAKE" | "GENERAL"
-}`;
+    const texto = (body.texto || body.text || body.mensaje || body.contenido || '').toString().trim();
+    const categoria = (body.categoria || body.category || 'General').toString();
+    const tipo = (body.tipo || body.type || 'texto').toString();
+    const langRaw = (body.idioma || body.lang || 'es').toString().toLowerCase().slice(0, 2);
+    const idioma = ['es', 'en', 'fr'].includes(langRaw) ? langRaw : 'es';
 
-    const parts = [
-      {
-        text: `Ámbito seleccionado: ${sector}
-Contenido o contexto aportado por el usuario:
-${text || '(Sin texto adicional; analiza el archivo adjunto)'}`
-      }
-    ];
+    // Soporte opcional para imagen, audio o vídeo en base64
+    const archivoBase64 = body.archivo || body.file || body.media || body.imagen || body.image || null;
+    const mimeType = body.mimeType || body.mime || 'image/jpeg';
 
-    if (Array.isArray(mediaParts)) {
-      for (const m of mediaParts.slice(0, 4)) {
-        if (m && m.mimeType && m.data) {
-          parts.push({
-            inlineData: {
-              mimeType: m.mimeType,
-              data: m.data
-            }
-          });
-        }
-      }
+    if (!texto && !archivoBase64) {
+      const mensajesVacios = {
+        es: 'Pega un mensaje o sube una captura, audio o vídeo para analizarlo.',
+        en: 'Paste a message or upload a screenshot, audio, or video to analyze.',
+        fr: 'Collez un message ou importez une capture, un audio ou une vidéo à analyser.'
+      };
+      return res.status(400).json({ error: mensajesVacios[idioma] });
     }
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const apiKey = process.env.GEMINI_API_KEY;
 
-    const response = await fetch(endpoint, {
+    // Si no hay clave configurada, usamos el motor local de respaldo
+    if (!apiKey) {
+      return res.status(200).json(analisisLocalRespaldo(texto, idioma, 'Falta GEMINI_API_KEY'));
+    }
+
+    const nombreIdioma = {
+      es: 'ESPAÑOL (claro, cercano y sin tecnicismos)',
+      en: 'ENGLISH (clear, empathetic, and jargon-free)',
+      fr: 'FRANÇAIS (clair, bienveillant et sans jargon technique)'
+    }[idioma];
+
+    const promptSistema = `Eres ESCUDO IA BUENA, un experto forense en ciberseguridad y prevención de estafas diseñado para proteger a cualquier persona (jóvenes y mayores).
+Debes responder SIEMPRE en ${nombreIdioma}.
+
+Analiza el contenido proporcionado (categoría: "${categoria}", tipo: "${tipo}").
+Detecta específicamente señales de:
+- Suplantación de bancos, cuentas bloqueadas, códigos SMS/OTP o enlaces acortados/falsos.
+- Estafas de "hijo/familiar en apuros" por WhatsApp pidiendo dinero urgente.
+- Estafas de paquetería (Correos, DHL, aduanas), multas (DGT, Hacienda) o premios falsos.
+- Estafas de Bizum inverso, Wallapop/Vinted o falsas ofertas de trabajo.
+- Fraudes cripto/Web3 (ganancias garantizadas, recuperación de fondos, frases semilla).
+- Voces clonadas o vídeos manipulados (deepfakes) con urgencia emocional.
+
+Devuelve ÚNICAMENTE un objeto JSON válido (sin texto fuera del JSON ni bloques markdown) con esta estructura exacta:
+{
+  "riesgo": "ALTO" | "MEDIO" | "BAJO",
+  "puntuacion": 0-100,
+  "titulo": "Resumen corto y directo del veredicto",
+  "explicacion": "Explicación humana en 2-3 frases de qué están intentando hacer y por qué es sospechoso o seguro",
+  "senales": ["Señal detectada 1", "Señal detectada 2", "Señal detectada 3"],
+  "consejos": ["Paso inmediato 1", "Paso inmediato 2", "Paso inmediato 3"],
+  "emergencia": "Qué hacer si la persona ya ha pulsado el enlace, dado datos o enviado dinero",
+  "motor": "Gemini Cloud"
+}`;
+
+    const parts = [{ text: promptSistema }];
+
+    if (texto) {
+      parts.push({ text: `Contenido a analizar:\n"""${texto}"""` });
+    }
+
+    if (archivoBase64) {
+      const base64Limpio = archivoBase64.includes(',')
+        ? archivoBase64.split(',')[1]
+        : archivoBase64;
+
+      parts.push({
+        inline_data: {
+          mime_type: mimeType,
+          data: base64Limpio
+        }
+      });
+    }
+
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+    const respuestaGemini = await fetch(geminiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
         contents: [{ role: 'user', parts }],
         generationConfig: {
           temperature: 0.2,
@@ -64,27 +104,116 @@ ${text || '(Sin texto adicional; analiza el archivo adjunto)'}`
       })
     });
 
-    if (!response.ok) {
-      const errText = await response.text();
-      return res.status(502).json({ error: 'UPSTREAM_ERROR', detail: errText.slice(0, 200) });
+    if (!respuestaGemini.ok) {
+      const errorDetalle = await respuestaGemini.text();
+      console.error('Error Gemini API:', respuestaGemini.status, errorDetalle);
+      return res.status(200).json(analisisLocalRespaldo(texto, idioma, 'Respaldo automático'));
     }
 
-    const data = await response.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-    const parsed = JSON.parse(rawText);
+    const data = await respuestaGemini.json();
+    const textoRespuesta = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const jsonLimpio = textoRespuesta.replace(/```json|```/gi, '').trim();
 
-    return res.status(200).json({
-      source: 'IA BUENA · Motor Gemini Seguro',
-      ...parsed
-    });
-  } catch (err) {
-    return res.status(500).json({ error: 'SERVER_ERROR', message: err.message });
+    const resultado = JSON.parse(jsonLimpio);
+    resultado.motor = 'Gemini Cloud';
+    resultado.idioma = idioma;
+
+    return res.status(200).json(resultado);
+  } catch (error) {
+    console.error('Error en analizar.js:', error);
+    return res.status(200).json(analisisLocalRespaldo('', 'es', 'Respaldo por error interno'));
   }
 }
-```[span_0](start_span)[span_0](end_span)
 
-1. Vuelve a GitHub y **pégalo** donde dice `Enter file contents here`.
-2. Arriba, en `Name your file...`, escribe **`api/analizar.js`**.
-3. Pulsa el botón verde **`Commit changes...`** y confirma pulsando **`Commit changes`** de nuevo[span_1](start_span)[span_1](end_span).
+// Motor de respaldo local multiidioma por si falla la conexión con la nube
+function analisisLocalRespaldo(texto, idioma, motivo) {
+  const t = (texto || '').toLowerCase();
+  const patrones = [
+    'bloquead', 'urgente', 'enlace', 'verifica', 'contraseña', 'clave', 'banco',
+    'bizum', 'cripto', 'wallet', 'semilla', 'premio', 'aduana', 'paquete',
+    'blocked', 'urgent', 'verify', 'password', 'bank', 'crypto', 'seed', 'click',
+    'bloqué', 'vérifier', 'mot de passe', 'banque', 'colis', 'lien'
+  ];
 
-Cuando lo guardes, avísame y pasamos a **Vercel** para publicar la app.
+  const coincidencias = patrones.filter((p) => t.includes(p));
+  const esAlto = coincidencias.length >= 2;
+  const esMedio = coincidencias.length === 1;
+  const riesgo = esAlto ? 'ALTO' : esMedio ? 'MEDIO' : 'BAJO';
+  const puntuacion = esAlto ? 88 : esMedio ? 55 : 15;
+
+  const textos = {
+    es: {
+      ALTO: {
+        titulo: 'Posible estafa detectada',
+        explicacion: 'El mensaje usa urgencia o pide acciones delicadas típicas de un engaño. No pulses enlaces ni envíes dinero.',
+        consejos: ['No pulses ningún enlace ni descargues archivos.', 'Verifica llamando tú mismo al número oficial.', 'Bloquea y borra el contacto si no lo conoces.'],
+        emergencia: 'Si ya diste datos o dinero: llama a tu banco para bloquear tarjetas, cambia contraseñas y llama al 017 (INCIBE).'
+      },
+      MEDIO: {
+        titulo: 'Precaución: revisa antes de actuar',
+        explicacion: 'Hay señales que requieren confirmación por otro canal antes de fiarte.',
+        consejos: ['Confirma por una llamada directa fuera de este chat.', 'No compartas códigos que recibas por SMS.'],
+        emergencia: 'Ante la duda, no respondas y consulta con alguien de confianza.'
+      },
+      BAJO: {
+        titulo: 'Sin señales claras de estafa',
+        explicacion: 'No se detectan patrones obvios de engaño, pero mantén siempre la precaución si te piden dinero o datos.',
+        consejos: ['Nunca compartas contraseñas ni códigos bancarios.'],
+        emergencia: 'Si notas algo extraño después, corta la conversación.'
+      }
+    },
+    en: {
+      ALTO: {
+        titulo: 'Likely scam detected',
+        explicacion: 'This message uses urgency or sensitive requests typical of phishing. Do not click links or send money.',
+        consejos: ['Do not click any links or download files.', 'Verify by calling the official number yourself.', 'Block and report the sender.'],
+        emergencia: 'If you already shared data or money: contact your bank immediately to freeze cards and change your passwords.'
+      },
+      MEDIO: {
+        titulo: 'Caution: verify before acting',
+        explicacion: 'Some elements look suspicious and should be confirmed through an independent channel.',
+        consejos: ['Confirm via a direct phone call outside this chat.', 'Never share SMS verification codes.'],
+        emergencia: 'When in doubt, do not reply and ask someone you trust.'
+      },
+      BAJO: {
+        titulo: 'No clear scam signs found',
+        explicacion: 'No obvious scam patterns were detected, though you should always stay alert if asked for money or data.',
+        consejos: ['Never share passwords or banking codes.'],
+        emergencia: 'If anything feels off later, stop replying immediately.'
+      }
+    },
+    fr: {
+      ALTO: {
+        titulo: 'Arnaque probable détectée',
+        explicacion: 'Ce message utilise l’urgence ou demande des informations sensibles typiques d’une fraude. Ne cliquez sur aucun lien.',
+        consejos: ['Ne cliquez sur aucun lien et ne téléchargez rien.', 'Vérifiez en appelant vous-même le numéro officiel.', 'Bloquez et signalez l’expéditeur.'],
+        emergencia: 'Si vous avez déjà partagé des données ou payé : contactez immédiatement votre banque pour bloquer vos cartes et changez vos mots de passe.'
+      },
+      MEDIO: {
+        titulo: 'Prudence : vérifiez avant d’agir',
+        explicacion: 'Certains éléments méritent une vérification par un autre moyen avant de faire confiance.',
+        consejos: ['Confirmez par un appel direct hors de cette conversation.', 'Ne partagez jamais de codes reçus par SMS.'],
+        emergencia: 'En cas de doute, ne répondez pas et demandez conseil à un proche.'
+      },
+      BAJO: {
+        titulo: 'Aucun signe évident d’arnaque',
+        explicacion: 'Aucun schéma d’escroquerie évident n’a été détecté, mais restez vigilant si l’on vous demande de l’argent ou des données.',
+        consejos: ['Ne partagez jamais vos mots de passe ni vos codes bancaires.'],
+        emergencia: 'Si quelque chose vous semble étrange ensuite, coupez le contact.'
+      }
+    }
+  };
+
+  const bloque = textos[idioma][riesgo];
+  return {
+    riesgo,
+    puntuacion,
+    titulo: bloque.titulo,
+    explicacion: bloque.explicacion,
+    senales: coincidencias.length ? coincidencias : [motivo],
+    consejos: bloque.consejos,
+    emergencia: bloque.emergencia,
+    motor: 'Respaldo local',
+    idioma
+  };
+}
