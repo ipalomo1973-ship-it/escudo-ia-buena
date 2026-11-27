@@ -703,15 +703,82 @@
       });
     });
 
-    // Lectura de archivo a base64
-    el('fileInput').addEventListener('change', (e) => {
+        // Extraer 4 fotogramas de un vídeo en un mosaico ligero (evita el límite de 4,5 MB de Vercel)
+    function extraerCollageDeVideo(file) {
+      return new Promise((resolve, reject) => {
+        const video = document.createElement('video');
+        video.muted = true;
+        video.playsInline = true;
+        video.preload = 'auto';
+        const url = URL.createObjectURL(file);
+        video.src = url;
+
+        video.onloadedmetadata = async () => {
+          try {
+            const dur = isFinite(video.duration) && video.duration > 0 ? video.duration : 1;
+            const tiempos = [0.1, dur * 0.33, dur * 0.66, Math.max(0.1, dur - 0.2)];
+            const cellW = 480;
+            const ratio = (video.videoHeight && video.videoWidth) ? (video.videoHeight / video.videoWidth) : 0.5625;
+            const cellH = Math.round(cellW * ratio);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = cellW * 2;
+            canvas.height = cellH * 2;
+            const ctx = canvas.getContext('2d');
+
+            for (let i = 0; i < tiempos.length; i++) {
+              await new Promise((res) => {
+                video.onseeked = res;
+                video.currentTime = Math.min(tiempos[i], dur);
+              });
+              const x = (i % 2) * cellW;
+              const y = Math.floor(i / 2) * cellH;
+              ctx.drawImage(video, x, y, cellW, cellH);
+            }
+
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/jpeg', 0.75));
+          } catch (err) {
+            URL.revokeObjectURL(url);
+            reject(err);
+          }
+        };
+
+        video.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('No se pudo leer el vídeo'));
+        };
+      });
+    }
+
+    // Lectura de archivo a base64 (con extracción automática para vídeos)
+    el('fileInput').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+
+      if (file.type.startsWith('video/') || currentType === 'video') {
+        const btn = el('btnAnalyze');
+        btn.disabled = true;
+        el('txtFileHelp').textContent = '⏳ Extrayendo fotogramas del vídeo...';
+        try {
+          selectedFileBase64 = await extraerCollageDeVideo(file);
+          selectedFileMime = 'image/jpeg';
+          el('txtFileHelp').textContent = '✅ Vídeo listo para analizar (4 fotogramas)';
+        } catch {
+          selectedFileBase64 = null;
+          el('txtFileHelp').textContent = '❌ No se pudo procesar este vídeo. Prueba con otro formato.';
+        } finally {
+          btn.disabled = false;
+        }
+        return;
+      }
+
       selectedFileMime = file.type || 'image/jpeg';
       const reader = new FileReader();
       reader.onload = () => { selectedFileBase64 = reader.result; };
       reader.readAsDataURL(file);
     });
+
 
     // Pegar en un toque
     el('btnPaste').addEventListener('click', async () => {
