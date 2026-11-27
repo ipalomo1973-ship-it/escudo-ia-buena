@@ -3,7 +3,8 @@ const TelegramBot = require('node-telegram-bot-api');
 
 const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const MODEL = 'gemini-3.8-flash';
+const MODEL = 'gemini-2.5-flash';
+
 const PORT = process.env.PORT || 3000;
 
 if (!TELEGRAM_TOKEN || !GEMINI_API_KEY) {
