@@ -75,11 +75,6 @@ Devuelve ÚNICAMENTE un objeto JSON válido (sin texto fuera del JSON ni bloques
       parts.push({ inline_data: { mime_type: mimeType, data: base64Limpio } });
     }
 
-    // 1. Probamos primero el modelo principal
-    let modelosAProbar = ['gemini-3.8-flash'];
-    let ultimoError = 'Sin respuesta de Gemini';
-
-    // Función auxiliar para llamar a un modelo concreto
     const llamarModelo = async (modelo, msTimeout) => {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
       const controller = new AbortController();
@@ -105,7 +100,7 @@ Devuelve ÚNICAMENTE un objeto JSON válido (sin texto fuera del JSON ni bloques
           const textoResp = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
           const jsonLimpio = textoResp.replace(/```json|```/gi, '').trim();
           const resultado = JSON.parse(jsonLimpio);
-          resultado.motor = 'Gemini Cloud';
+          resultado.motor = `Gemini Cloud (${modelo})`;
           resultado.idioma = idioma;
           return { ok: true, resultado };
         }
@@ -119,39 +114,38 @@ Devuelve ÚNICAMENTE un objeto JSON válido (sin texto fuera del JSON ni bloques
       }
     };
 
-    // Intento 1: gemini-3.8-flash
-    const primerIntento = await llamarModelo(modelosAProbar[0], 10000);
-    if (primerIntento.ok) return res.status(200).json(primerIntento.resultado);
-    ultimoError = primerIntento.error;
+    // Pedimos a Google todos los modelos flash activos y priorizamos los gratuitos estándar
+    let ultimoError = 'Sin modelos disponibles';
+    const listResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
 
-    // 2. Si falla (y no es error de clave inválida), pedimos a Google la lista real de modelos activos
-    if (![400, 401, 403].includes(primerIntento.status)) {
-      try {
-        const listResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
-        if (listResp.ok) {
-          const listData = await listResp.json();
-          const activos = (listData.models || [])
-            .filter((m) =>
-              (m.supportedGenerationMethods || []).includes('generateContent') &&
-              m.name.includes('flash') &&
-              !m.name.includes('gemini-3.8-flash') &&
-              !m.name.includes('image') &&
-              !m.name.includes('audio') &&
-              !m.name.includes('tts')
-            )
-            .map((m) => m.name.replace('models/', ''))
-            .reverse()
-            .slice(0, 3);
+    if (listResp.ok) {
+      const listData = await listResp.json();
+      const candidatos = (listData.models || [])
+        .filter((m) =>
+          (m.supportedGenerationMethods || []).includes('generateContent') &&
+          m.name.includes('flash') &&
+          !m.name.includes('omni') &&
+          !m.name.includes('image') &&
+          !m.name.includes('audio') &&
+          !m.name.includes('tts') &&
+          !m.name.includes('thinking')
+        )
+        .map((m) => m.name.replace('models/', ''));
 
-          for (const modeloAlt of activos) {
-            const intento = await llamarModelo(modeloAlt, 8000);
-            if (intento.ok) return res.status(200).json(intento.resultado);
-            ultimoError = intento.error;
-          }
-        }
-      } catch (e) {
-        ultimoError = `Error listando modelos: ${e.message}`;
+      // Ordenamos: primero los "lite" o "latest", luego el resto
+      candidatos.sort((a, b) => {
+        const score = (n) => (n.includes('lite') ? 0 : n.includes('latest') ? 1 : n.includes('preview') ? 3 : 2);
+        return score(a) - score(b);
+      });
+
+      for (const modelo of candidatos.slice(0, 5)) {
+        const intento = await llamarModelo(modelo, 7000);
+        if (intento.ok) return res.status(200).json(intento.resultado);
+        ultimoError = intento.error;
+        if ([400, 401, 403].includes(intento.status)) break;
       }
+    } else {
+      ultimoError = `Error listando modelos (${listResp.status})`;
     }
 
     return res.status(200).json(analisisLocalRespaldo(texto, idioma, ultimoError));
