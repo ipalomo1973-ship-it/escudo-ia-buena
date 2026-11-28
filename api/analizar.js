@@ -1,16 +1,10 @@
 export default async function handler(req, res) {
-  // Cabeceras CORS para evitar bloqueos desde la PWA
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
-
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
-  }
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
 
   let texto = '';
   let idioma = 'es';
@@ -24,7 +18,6 @@ export default async function handler(req, res) {
     const langRaw = (body.idioma || body.lang || 'es').toString().toLowerCase().slice(0, 2);
     idioma = ['es', 'en', 'fr'].includes(langRaw) ? langRaw : 'es';
 
-    // Soporte opcional para imagen, audio o vídeo en base64
     const archivoBase64 = body.archivo || body.file || body.media || body.imagen || body.image || null;
     const mimeType = body.mimeType || body.mime || 'image/jpeg';
 
@@ -37,11 +30,9 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: mensajesVacios[idioma] });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
-
-    // Si no hay clave configurada, usamos el motor local de respaldo
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
     if (!apiKey) {
-      return res.status(200).json(analisisLocalRespaldo(texto, idioma, 'Falta GEMINI_API_KEY'));
+      return res.status(200).json(analisisLocalRespaldo(texto, idioma, 'Falta GEMINI_API_KEY en Vercel'));
     }
 
     const nombreIdioma = {
@@ -75,67 +66,68 @@ Devuelve ÚNICAMENTE un objeto JSON válido (sin texto fuera del JSON ni bloques
 }`;
 
     const parts = [{ text: promptSistema }];
-
-    if (texto) {
-      parts.push({ text: `Contenido a analizar:\n"""${texto}"""` });
-    }
+    if (texto) parts.push({ text: `Contenido a analizar:\n"""${texto}"""` });
 
     if (archivoBase64) {
-      const base64Limpio = archivoBase64.includes(',')
-        ? archivoBase64.split(',')[1]
-        : archivoBase64;
-
-      parts.push({
-        inline_data: {
-          mime_type: mimeType,
-          data: base64Limpio
-        }
-      });
+      const base64Limpio = archivoBase64.includes(',') ? archivoBase64.split(',')[1] : archivoBase64;
+      parts.push({ inline_data: { mime_type: mimeType, data: base64Limpio } });
     }
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
+    // Prueba modelos en orden hasta que uno responda correctamente
+    const modelos = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.8-flash'];
+    let ultimoError = 'Sin respuesta de Gemini';
 
-    // Timeout de 9 segundos para evitar que Vercel corte la conexión
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 9000);
+    for (const modelo of modelos) {
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-    const respuestaGemini = await fetch(geminiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts }],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json'
+      try {
+        const respuestaGemini = await fetch(geminiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts }],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+
+        clearTimeout(timeoutId);
+
+        if (respuestaGemini.ok) {
+          const data = await respuestaGemini.json();
+          const textoRespuesta = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const jsonLimpio = textoRespuesta.replace(/```json|```/gi, '').trim();
+          const resultado = JSON.parse(jsonLimpio);
+          resultado.motor = `Gemini Cloud (${modelo})`;
+          resultado.idioma = idioma;
+          return res.status(200).json(resultado);
         }
-      })
-    });
 
-    clearTimeout(timeoutId);
+        const errData = await respuestaGemini.json().catch(() => ({}));
+        const msg = errData?.error?.message || `HTTP ${respuestaGemini.status}`;
+        ultimoError = `${modelo} -> ${respuestaGemini.status}: ${msg.slice(0, 80)}`;
 
-    if (!respuestaGemini.ok) {
-      const errorDetalle = await respuestaGemini.text();
-      console.error('Error Gemini API:', respuestaGemini.status, errorDetalle);
-      return res.status(200).json(analisisLocalRespaldo(texto, idioma, 'Respaldo automático'));
+        // Si el fallo es de clave inválida o permisos, no hace falta probar más modelos
+        if (respuestaGemini.status === 400 || respuestaGemini.status === 401 || respuestaGemini.status === 403) {
+          break;
+        }
+      } catch (e) {
+        clearTimeout(timeoutId);
+        ultimoError = `${modelo} -> ${e.name === 'AbortError' ? 'Timeout' : e.message}`;
+      }
     }
 
-    const data = await respuestaGemini.json();
-    const textoRespuesta = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    const jsonLimpio = textoRespuesta.replace(/```json|```/gi, '').trim();
-
-    const resultado = JSON.parse(jsonLimpio);
-    resultado.motor = 'Gemini Cloud';
-    resultado.idioma = idioma;
-
-    return res.status(200).json(resultado);
+    return res.status(200).json(analisisLocalRespaldo(texto, idioma, ultimoError));
   } catch (error) {
-    console.error('Error en analizar.js:', error);
-    return res.status(200).json(analisisLocalRespaldo(texto, idioma, 'Respaldo por error interno'));
+    return res.status(200).json(analisisLocalRespaldo(texto, idioma, `Error interno: ${error.message}`));
   }
 }
 
-// Motor de respaldo local multiidioma por si falla la conexión con la nube
 function analisisLocalRespaldo(texto, idioma, motivo) {
   const t = (texto || '').toLowerCase();
   const patrones = [
