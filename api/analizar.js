@@ -75,44 +75,55 @@ Devuelve ÚNICAMENTE un objeto JSON válido (sin texto fuera del JSON ni bloques
       parts.push({ inline_data: { mime_type: mimeType, data: base64Limpio } });
     }
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 25000);
+    // Si el modelo principal está saturado o tarda >8s, salta al siguiente automáticamente
+    const modelos = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+    let ultimoError = 'Sin respuesta de Gemini';
 
-    try {
-      const respuestaGemini = await fetch(geminiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts }],
-          generationConfig: {
-            temperature: 0.2,
-            responseMimeType: 'application/json'
-          }
-        })
-      });
+    for (const modelo of modelos) {
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-      clearTimeout(timeoutId);
+      try {
+        const respuestaGemini = await fetch(geminiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts }],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
 
-      if (respuestaGemini.ok) {
-        const data = await respuestaGemini.json();
-        const textoRespuesta = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const jsonLimpio = textoRespuesta.replace(/```json|```/gi, '').trim();
-        const resultado = JSON.parse(jsonLimpio);
-        resultado.motor = 'Gemini Cloud';
-        resultado.idioma = idioma;
-        return res.status(200).json(resultado);
+        clearTimeout(timeoutId);
+
+        if (respuestaGemini.ok) {
+          const data = await respuestaGemini.json();
+          const textoRespuesta = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const jsonLimpio = textoRespuesta.replace(/```json|```/gi, '').trim();
+          const resultado = JSON.parse(jsonLimpio);
+          resultado.motor = 'Gemini Cloud';
+          resultado.idioma = idioma;
+          return res.status(200).json(resultado);
+        }
+
+        const errData = await respuestaGemini.json().catch(() => ({}));
+        const msg = errData?.error?.message || `HTTP ${respuestaGemini.status}`;
+        ultimoError = `${modelo} (${respuestaGemini.status}): ${msg.slice(0, 60)}`;
+
+        if (respuestaGemini.status === 400 || respuestaGemini.status === 401 || respuestaGemini.status === 403) {
+          break;
+        }
+      } catch (e) {
+        clearTimeout(timeoutId);
+        ultimoError = `${modelo}: ${e.name === 'AbortError' ? 'Timeout 8s' : e.message}`;
       }
-
-      const errData = await respuestaGemini.json().catch(() => ({}));
-      const msg = errData?.error?.message || `HTTP ${respuestaGemini.status}`;
-      return res.status(200).json(analisisLocalRespaldo(texto, idioma, `Gemini ${respuestaGemini.status}: ${msg.slice(0, 80)}`));
-    } catch (e) {
-      clearTimeout(timeoutId);
-      const motivo = e.name === 'AbortError' ? 'Gemini tardó más de 25s' : e.message;
-      return res.status(200).json(analisisLocalRespaldo(texto, idioma, motivo));
     }
+
+    return res.status(200).json(analisisLocalRespaldo(texto, idioma, ultimoError));
   } catch (error) {
     return res.status(200).json(analisisLocalRespaldo(texto, idioma, `Error interno: ${error.message}`));
   }
