@@ -75,17 +75,18 @@ Devuelve ÚNICAMENTE un objeto JSON válido (sin texto fuera del JSON ni bloques
       parts.push({ inline_data: { mime_type: mimeType, data: base64Limpio } });
     }
 
-    // Si el modelo principal está saturado o tarda >8s, salta al siguiente automáticamente
-    const modelos = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+    // 1. Probamos primero el modelo principal
+    let modelosAProbar = ['gemini-3.8-flash'];
     let ultimoError = 'Sin respuesta de Gemini';
 
-    for (const modelo of modelos) {
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
+    // Función auxiliar para llamar a un modelo concreto
+    const llamarModelo = async (modelo, msTimeout) => {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const timeoutId = setTimeout(() => controller.abort(), msTimeout);
 
       try {
-        const respuestaGemini = await fetch(geminiUrl, {
+        const resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
@@ -97,29 +98,59 @@ Devuelve ÚNICAMENTE un objeto JSON válido (sin texto fuera del JSON ni bloques
             }
           })
         });
-
         clearTimeout(timeoutId);
 
-        if (respuestaGemini.ok) {
-          const data = await respuestaGemini.json();
-          const textoRespuesta = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const jsonLimpio = textoRespuesta.replace(/```json|```/gi, '').trim();
+        if (resp.ok) {
+          const data = await resp.json();
+          const textoResp = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const jsonLimpio = textoResp.replace(/```json|```/gi, '').trim();
           const resultado = JSON.parse(jsonLimpio);
           resultado.motor = 'Gemini Cloud';
           resultado.idioma = idioma;
-          return res.status(200).json(resultado);
+          return { ok: true, resultado };
         }
 
-        const errData = await respuestaGemini.json().catch(() => ({}));
-        const msg = errData?.error?.message || `HTTP ${respuestaGemini.status}`;
-        ultimoError = `${modelo} (${respuestaGemini.status}): ${msg.slice(0, 60)}`;
-
-        if (respuestaGemini.status === 400 || respuestaGemini.status === 401 || respuestaGemini.status === 403) {
-          break;
-        }
+        const errData = await resp.json().catch(() => ({}));
+        const msg = errData?.error?.message || `HTTP ${resp.status}`;
+        return { ok: false, status: resp.status, error: `${modelo} (${resp.status}): ${msg.slice(0, 60)}` };
       } catch (e) {
         clearTimeout(timeoutId);
-        ultimoError = `${modelo}: ${e.name === 'AbortError' ? 'Timeout 8s' : e.message}`;
+        return { ok: false, status: 0, error: `${modelo}: ${e.name === 'AbortError' ? 'Timeout' : e.message}` };
+      }
+    };
+
+    // Intento 1: gemini-3.8-flash
+    const primerIntento = await llamarModelo(modelosAProbar[0], 10000);
+    if (primerIntento.ok) return res.status(200).json(primerIntento.resultado);
+    ultimoError = primerIntento.error;
+
+    // 2. Si falla (y no es error de clave inválida), pedimos a Google la lista real de modelos activos
+    if (![400, 401, 403].includes(primerIntento.status)) {
+      try {
+        const listResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+        if (listResp.ok) {
+          const listData = await listResp.json();
+          const activos = (listData.models || [])
+            .filter((m) =>
+              (m.supportedGenerationMethods || []).includes('generateContent') &&
+              m.name.includes('flash') &&
+              !m.name.includes('gemini-3.8-flash') &&
+              !m.name.includes('image') &&
+              !m.name.includes('audio') &&
+              !m.name.includes('tts')
+            )
+            .map((m) => m.name.replace('models/', ''))
+            .reverse()
+            .slice(0, 3);
+
+          for (const modeloAlt of activos) {
+            const intento = await llamarModelo(modeloAlt, 8000);
+            if (intento.ok) return res.status(200).json(intento.resultado);
+            ultimoError = intento.error;
+          }
+        }
+      } catch (e) {
+        ultimoError = `Error listando modelos: ${e.message}`;
       }
     }
 
