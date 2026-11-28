@@ -12,14 +12,17 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Método no permitido' });
   }
 
+  let texto = '';
+  let idioma = 'es';
+
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
 
-    const texto = (body.texto || body.text || body.mensaje || body.contenido || '').toString().trim();
+    texto = (body.texto || body.text || body.mensaje || body.contenido || '').toString().trim();
     const categoria = (body.categoria || body.category || 'General').toString();
     const tipo = (body.tipo || body.type || 'texto').toString();
     const langRaw = (body.idioma || body.lang || 'es').toString().toLowerCase().slice(0, 2);
-    const idioma = ['es', 'en', 'fr'].includes(langRaw) ? langRaw : 'es';
+    idioma = ['es', 'en', 'fr'].includes(langRaw) ? langRaw : 'es';
 
     // Soporte opcional para imagen, audio o vídeo en base64
     const archivoBase64 = body.archivo || body.file || body.media || body.imagen || body.image || null;
@@ -92,9 +95,14 @@ Devuelve ÚNICAMENTE un objeto JSON válido (sin texto fuera del JSON ni bloques
 
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
 
+    // Timeout de 9 segundos para evitar que Vercel corte la conexión
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 9000);
+
     const respuestaGemini = await fetch(geminiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
       body: JSON.stringify({
         contents: [{ role: 'user', parts }],
         generationConfig: {
@@ -103,6 +111,8 @@ Devuelve ÚNICAMENTE un objeto JSON válido (sin texto fuera del JSON ni bloques
         }
       })
     });
+
+    clearTimeout(timeoutId);
 
     if (!respuestaGemini.ok) {
       const errorDetalle = await respuestaGemini.text();
@@ -121,7 +131,7 @@ Devuelve ÚNICAMENTE un objeto JSON válido (sin texto fuera del JSON ni bloques
     return res.status(200).json(resultado);
   } catch (error) {
     console.error('Error en analizar.js:', error);
-    return res.status(200).json(analisisLocalRespaldo('', 'es', 'Respaldo por error interno'));
+    return res.status(200).json(analisisLocalRespaldo(texto, idioma, 'Respaldo por error interno'));
   }
 }
 
